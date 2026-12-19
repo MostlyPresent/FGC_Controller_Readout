@@ -1,0 +1,293 @@
+import { useEffect, useState, useRef } from 'react'
+import './App.css'
+
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableRow from '@mui/material/TableRow';
+import Paper from '@mui/material/Paper';
+import Grid from '@mui/material/Grid';
+
+import SouthIcon from '@mui/icons-material/South';
+import SouthEastIcon from '@mui/icons-material/SouthEast';
+import SouthWestIcon from '@mui/icons-material/SouthWest';
+import NorthIcon from '@mui/icons-material/North';
+import NorthEastIcon from '@mui/icons-material/NorthEast';
+import NorthWestIcon from '@mui/icons-material/NorthWest';
+import EastIcon from '@mui/icons-material/East';
+import WestIcon from '@mui/icons-material/West';
+import StarIcon from '@mui/icons-material/Star';
+
+import configData from './config.json';
+import ButtonIcon from './ButtonIcon';
+import TekkenButtons, { TEKKEN_GRID_BUTTONS } from './TekkenButtons';
+
+const queryParameters = new URLSearchParams(window.location.search)
+const buttonsLayoutString = queryParameters.get("buttons")
+const buttonsLayout = JSON.parse(buttonsLayoutString)
+const game = queryParameters.get("game")
+
+// How far the analog stick must be pushed (0-1) before it counts as a direction
+const STICK_DEADZONE = 0.5
+
+const FRAME_MS = 1000 / 60   // length of one 60fps frame in milliseconds
+const MAX_FRAMES = 99        // frame counter display cap
+const MAX_ROWS = 20          // history rows kept
+const NUM_BUTTONS = 16
+
+function createData(
+  frames,
+  direction,
+  buttons,
+) {
+  return { frames, direction, buttons }
+}
+
+function convertToIcon(direction)
+{
+
+  let background = "#000000"
+
+  let url = window.location.pathname.slice(0, -11)
+  let imageString = url + "/Directions/"
+
+  switch(direction){
+    case 'North': 
+    imageString += "North.svg"
+      return(
+        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
+        
+      )
+    case 'South':
+      imageString += "South.svg"
+      return(
+        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
+      )
+    case 'East': 
+    imageString += "East.svg"
+      return(
+        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
+      )
+    case 'West': 
+    imageString += "West.svg"
+      return(
+        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
+      )
+    case 'SouthEast': 
+    imageString += "SouthEast.svg"
+      return(
+        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
+      )
+    case 'NorthEast': 
+    imageString += "NorthEast.svg"
+      return(
+        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
+      )
+    case 'SouthWest': 
+    imageString += "SouthWest.svg"
+      return(
+        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
+      )
+    case 'NorthWest': 
+    imageString += "NorthWest.svg"
+      return(
+        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
+      )
+    case '': 
+      return(
+        <Paper sx={{background: background, padding: "7px 6px 0px 6px"}} ><StarIcon sx={{color: "white",}}/></Paper>
+      )
+    default:
+      return(
+        direction
+      )
+  }
+}
+
+function buttonMapping(button){
+  let buttons = ""
+
+  if (button < 12){
+    buttons += configData[game][buttonsLayout[button][0]]
+    if(buttonsLayout[button][1] !== -1)
+      buttons += ":" + configData[game][buttonsLayout[button][1]]
+  } else {
+    switch(button){
+      case 12: 
+        buttons = "North"
+        break
+      case 13: 
+        buttons = "South"
+        break
+      case 14: 
+        buttons = "West"
+        break
+      case 15: 
+        buttons = "East"
+        break
+    }
+  }
+  return buttons
+}
+
+function convertToButtonIcon(buttonString){
+  let url = window.location.pathname.slice(0, -11)
+  if (process.env.NODE_ENV == 'development'){
+    url = ""
+  }
+
+  // buttonString looks like " LP MK:HK" — split it into exact button names,
+  // so e.g. "HS" doesn't also match "S" and "Dash" doesn't match "D"
+  const pressed = new Set(buttonString.split(/[\s:]+/).filter(Boolean))
+  let names = (configData[game] ?? []).filter((name) => name != null && pressed.has(name))
+
+  // Tekken: show 1-4 together as one four-dot grid, other buttons (Heat, Rage Art) as icons
+  let tekkenGrid = null
+  if (game === "Tekken") {
+    if (TEKKEN_GRID_BUTTONS.some((b) => pressed.has(b))) {
+      tekkenGrid = <TekkenButtons key="tekken-grid" pressed={pressed} size={30} style={{marginTop: "14px", marginRight: "5px"}} />
+    }
+    names = names.filter((name) => !TEKKEN_GRID_BUTTONS.includes(name))
+  }
+
+  return (
+    <Grid container spacing={2}>
+      {tekkenGrid}
+      {names.map((name) => {
+        const src = url + "/" + game + "/" + name + ".png"
+        return (
+          <ButtonIcon key={src} src={src} label={name} size={30} style={{marginTop: "14px", marginRight: "5px"}} />
+        )
+      })}
+    </Grid>
+  )
+}
+
+// Read the current state of buttons 0-15 from the last connected controller.
+// The left analog stick is folded into the D-pad buttons (12-15).
+function readButtons() {
+  const pressed = new Array(NUM_BUTTONS).fill(false)
+
+  const controllers = navigator.getGamepads()
+  let controller
+  for (let i = 0; i < controllers.length; i++) {
+    if (controllers[i] != null)
+      controller = controllers[i]
+  }
+  if (!controller) return pressed
+
+  for (let j = 0; j < NUM_BUTTONS; j++) {
+    pressed[j] = controller.buttons[j]?.pressed ?? false
+  }
+
+  if (controller.axes.length >= 2) {
+    const x = controller.axes[0]
+    const y = controller.axes[1]
+    pressed[12] ||= y < -STICK_DEADZONE  // North
+    pressed[13] ||= y >  STICK_DEADZONE  // South
+    pressed[14] ||= x < -STICK_DEADZONE  // West
+    pressed[15] ||= x >  STICK_DEADZONE  // East
+  }
+
+  return pressed
+}
+
+// Buttons 8-11 (select/start/L3/R3) are ignored for the readout
+function isTracked(i) {
+  return i < 8 || i > 11
+}
+
+function App() {
+  const [firstRow, setFirstRow] = useState(createData(0, "N", "-"))
+  const [rows, setRows] = useState([])
+
+  // Loop state lives in a ref so the polling loop never sees stale values
+  const loop = useRef({
+    wasPressed: new Array(NUM_BUTTONS).fill(false),
+    rowStart: performance.now(),
+    current: createData(0, "N", "-"),
+    rows: [],
+  })
+
+  useEffect(() => {
+    let rafId
+
+    const tick = () => {
+      const s = loop.current
+      const now = performance.now()
+      const pressed = readButtons()
+
+      let buttonsString = ""
+      let directionString = ""
+      let changed = false
+
+      for (let i = 0; i < NUM_BUTTONS; i++) {
+        if (pressed[i] && i < 8) {
+          buttonsString += " " + buttonMapping(i)
+        } else if (pressed[i] && i > 11) {
+          directionString += buttonMapping(i)
+        }
+
+        if (isTracked(i) && pressed[i] !== s.wasPressed[i]) {
+          changed = true
+          s.wasPressed[i] = pressed[i]
+        }
+      }
+
+      if (changed) {
+        // Close the current row with its measured duration and start a new one
+        const heldFrames = Math.max(1, Math.round((now - s.rowStart) / FRAME_MS))
+        const finished = { ...s.current, frames: Math.min(MAX_FRAMES, heldFrames) }
+        s.rows = [finished, ...s.rows].slice(0, MAX_ROWS)
+        s.rowStart = now
+        setRows(s.rows)
+      }
+
+      // Frames elapsed since this input began, counting the frame in progress as 1
+      const frames = Math.min(MAX_FRAMES, Math.floor((now - s.rowStart) / FRAME_MS) + 1)
+      const next = createData(frames, directionString, buttonsString || " \n\n ")
+      s.current = next
+
+      // Only re-render when something visible has changed
+      setFirstRow(prev =>
+        prev.frames === next.frames &&
+        prev.direction === next.direction &&
+        prev.buttons === next.buttons ? prev : next
+      )
+
+      rafId = requestAnimationFrame(tick)
+    }
+
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [])
+
+  return (
+    <div>
+      <TableContainer component={Paper} sx={{backgroundColor: "transparent"}}>
+        <Table size="small" aria-label="a dense table" sx={{backgroundColor: "transparent"}} >
+          <TableBody>
+            <TableRow >
+              <TableCell align="right"  sx={{fontSize: 20, fontWeight: "bold", minWidth: "25px", paddingRight: "0px"}}><Paper sx={{background: "#000000", padding: "5px 6px 0px 6px", color: "#ffffff"}}>{firstRow.frames}</Paper></TableCell>
+              <TableCell align="center" >{convertToIcon(firstRow.direction)}</TableCell>
+              <TableCell align="center" sx={{fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(firstRow.buttons)}</TableCell>
+            </TableRow>
+            {rows.map((row) => (
+              <TableRow>
+                <TableCell align="right" sx={{fontSize: 20, fontWeight: "bold",  paddingRight: "0px"}}><Paper sx={{background: "#000000", padding: "5px 6px 0px 6px", color: "#ffffff", width: "25px"}}>{row.frames}</Paper></TableCell>
+                <TableCell align="center">{convertToIcon(row.direction)}</TableCell>
+                <TableCell align="center" sx={{fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(row.buttons)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </div>
+  )
+}
+
+export default App
+
+
+  

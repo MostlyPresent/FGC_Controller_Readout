@@ -1,0 +1,38 @@
+#root {
+  margin: 0 auto;
+  text-align: center;
+  background: #1c1f2900;
+  background-color:  #0d3ace00;
+}
+
+table, th, td, tr {
+  border-bottom: 3px solid;
+  border-color: #ffffff;
+  padding: 0%;
+  margin: 0%;
+  background-color: transparent;
+}
+
+tr {
+  line-height: 14px; 
+  padding: 0%;
+  margin: 0%;
+}
+
+#my-svg {
+ filter: invert(0%) sepia(0%) saturate(100%) hue-rotate(0deg) brightness(200%) contrast(100%);
+}
+
+table td:last-child {
+  width: 100%;
+}
+
+.center{
+  text-align: center;
+  display: block;
+  justify-content: center;
+  align-items: center;
+  margin: auto;
+  width: 100%;
+}
+
