@@ -7,7 +7,6 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
-import Grid from '@mui/material/Grid';
 
 import SouthIcon from '@mui/icons-material/South';
 import SouthEastIcon from '@mui/icons-material/SouthEast';
@@ -39,6 +38,22 @@ const MAX_FRAMES = 99        // frame counter display cap
 const MAX_ROWS = 20          // history rows kept
 const NUM_BUTTONS = 16
 
+// Frame-count box: fixed size that fits the widest count (99, see MAX_FRAMES),
+// so 1 and 99 get the same box, with the number centred both ways
+const FRAME_BOX_SX = {
+  background: "#000000",
+  color: "#ffffff",
+  boxSizing: "border-box",
+  width: "36px",
+  height: "30px",
+  padding: 0,
+  marginLeft: "auto",   // stay against the right edge of the cell, as before
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  lineHeight: 1,
+}
+
 function createData(
   frames,
   direction,
@@ -47,65 +62,49 @@ function createData(
   return { frames, direction, buttons }
 }
 
+// Every cell's content is exactly this tall, so all rows are the same height
+// whatever they show (arrow, neutral star, buttons or nothing)
+const ROW_CONTENT_HEIGHT = 30
+
+const DIRECTIONS = ["North", "South", "East", "West", "NorthEast", "NorthWest", "SouthEast", "SouthWest"]
+
+// Fixed 30x30 black box the direction arrow / neutral star sits in
+const DIRECTION_BOX_SX = {
+  background: "#000000",
+  boxSizing: "border-box",
+  width: ROW_CONTENT_HEIGHT,
+  height: ROW_CONTENT_HEIGHT,
+  padding: 0,
+  margin: "0 auto",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+}
+
 function convertToIcon(direction)
 {
-
-  let background = "#000000"
-
   let url = window.location.pathname.slice(0, -11)
-  let imageString = url + "/Directions/"
 
-  switch(direction){
-    case 'North': 
-    imageString += "North.svg"
-      return(
-        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
-        
-      )
-    case 'South':
-      imageString += "South.svg"
-      return(
-        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
-      )
-    case 'East': 
-    imageString += "East.svg"
-      return(
-        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
-      )
-    case 'West': 
-    imageString += "West.svg"
-      return(
-        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
-      )
-    case 'SouthEast': 
-    imageString += "SouthEast.svg"
-      return(
-        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
-      )
-    case 'NorthEast': 
-    imageString += "NorthEast.svg"
-      return(
-        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
-      )
-    case 'SouthWest': 
-    imageString += "SouthWest.svg"
-      return(
-        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
-      )
-    case 'NorthWest': 
-    imageString += "NorthWest.svg"
-      return(
-        <Paper sx={{background: background, padding: "0px 0px 0px 0px"}} ><img src={imageString} width="30" class="center" id="my-svg"/></Paper>
-      )
-    case '': 
-      return(
-        <Paper sx={{background: background, padding: "7px 6px 0px 6px"}} ><StarIcon sx={{color: "white",}}/></Paper>
-      )
-    default:
-      return(
-        direction
-      )
+  if (DIRECTIONS.includes(direction)) {
+    return (
+      <Paper sx={DIRECTION_BOX_SX}>
+        <img src={url + "/Directions/" + direction + ".svg"} width={ROW_CONTENT_HEIGHT} height={ROW_CONTENT_HEIGHT} className="direction-icon" style={{display: "block"}} />
+      </Paper>
+    )
   }
+
+  // Neutral (no direction held)
+  return (
+    <Paper sx={DIRECTION_BOX_SX}><StarIcon sx={{color: "white", fontSize: 24, display: "block"}}/></Paper>
+  )
+}
+
+// Direction name ("North", "SouthWest", "" for neutral) from the four held directions.
+// Opposite directions held together cancel out (e.g. Up+Down on a leverless controller).
+function directionName(up, down, left, right) {
+  const vertical = up === down ? "" : (up ? "North" : "South")
+  const horizontal = left === right ? "" : (left ? "West" : "East")
+  return vertical + horizontal
 }
 
 function buttonMapping(button, game, buttonsLayout){
@@ -151,21 +150,24 @@ function convertToButtonIcon(buttonString, game){
   let tekkenGrid = null
   if (game === "Tekken") {
     if (TEKKEN_GRID_BUTTONS.some((b) => pressed.has(b))) {
-      tekkenGrid = <TekkenButtons key="tekken-grid" pressed={pressed} size={30} style={{marginTop: "14px", marginRight: "5px"}} />
+      tekkenGrid = <TekkenButtons key="tekken-grid" pressed={pressed} size={ROW_CONTENT_HEIGHT} />
     }
     names = names.filter((name) => !TEKKEN_GRID_BUTTONS.includes(name))
   }
 
+  // A fixed-height strip, so a row with buttons is the same height as one without.
+  // Each icon fits inside 30x30 (object-fit keeps non-square pictures in proportion).
   return (
-    <Grid container spacing={2}>
+    <div style={{display: "flex", alignItems: "center", gap: "5px", height: ROW_CONTENT_HEIGHT}}>
       {tekkenGrid}
       {names.map((name) => {
         const src = url + "/" + game + "/" + name + ".png"
         return (
-          <ButtonIcon key={src} src={src} label={name} size={30} style={{marginTop: "14px", marginRight: "5px"}} />
+          <ButtonIcon key={src} src={src} label={name} size={ROW_CONTENT_HEIGHT}
+            style={{display: "block", height: ROW_CONTENT_HEIGHT, objectFit: "contain"}} />
         )
       })}
-    </Grid>
+    </div>
   )
 }
 
@@ -201,7 +203,8 @@ function readButtons() {
 // True if controller button i has at least one game button assigned to it on the config page
 function isAssigned(i, buttonsLayout) {
   const pair = buttonsLayout?.[i]
-  return pair != null && (pair[0] !== -1 || pair[1] !== -1)
+  // Any number of slots (older URLs have 2, current ones 3); -1 means none picked
+  return Array.isArray(pair) && pair.some((slot) => slot !== -1)
 }
 
 // Which buttons count for the readout: the D-pad / stick (12-15) always, and face
@@ -252,14 +255,13 @@ function App({ game = urlGame, buttonsLayout = urlButtonsLayout, background = ur
       const { game, buttonsLayout } = settings.current
 
       let buttonsString = ""
-      let directionString = ""
+      // 12 up, 13 down, 14 left, 15 right
+      const directionString = directionName(pressed[12], pressed[13], pressed[14], pressed[15])
       let changed = false
 
       for (let i = 0; i < NUM_BUTTONS; i++) {
         if (pressed[i] && i < 8 && isAssigned(i, buttonsLayout)) {
           buttonsString += " " + buttonMapping(i, game, buttonsLayout)
-        } else if (pressed[i] && i > 11) {
-          directionString += buttonMapping(i, game, buttonsLayout)
         }
 
         if (isTracked(i, buttonsLayout) && pressed[i] !== s.wasPressed[i]) {
@@ -302,13 +304,13 @@ function App({ game = urlGame, buttonsLayout = urlButtonsLayout, background = ur
         <Table size="small" aria-label="a dense table" sx={{backgroundColor: "transparent"}} >
           <TableBody>
             <TableRow >
-              <TableCell align="right"  sx={{fontSize: 20, fontWeight: "bold", minWidth: "25px", paddingRight: "0px"}}><Paper sx={{background: "#000000", padding: "5px 6px 0px 6px", color: "#ffffff"}}>{firstRow.frames}</Paper></TableCell>
+              <TableCell align="right"  sx={{fontSize: 20, fontWeight: "bold", minWidth: "25px", paddingRight: "0px"}}><Paper sx={FRAME_BOX_SX}>{firstRow.frames}</Paper></TableCell>
               <TableCell align="center" >{convertToIcon(firstRow.direction)}</TableCell>
               <TableCell align="center" sx={{fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(firstRow.buttons, game)}</TableCell>
             </TableRow>
             {rows.map((row, i) => (
               <TableRow key={i}>
-                <TableCell align="right" sx={{fontSize: 20, fontWeight: "bold",  paddingRight: "0px"}}><Paper sx={{background: "#000000", padding: "5px 6px 0px 6px", color: "#ffffff", width: "25px"}}>{row.frames}</Paper></TableCell>
+                <TableCell align="right" sx={{fontSize: 20, fontWeight: "bold",  paddingRight: "0px"}}><Paper sx={FRAME_BOX_SX}>{row.frames}</Paper></TableCell>
                 <TableCell align="center">{convertToIcon(row.direction)}</TableCell>
                 <TableCell align="center" sx={{fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(row.buttons, game)}</TableCell>
               </TableRow>

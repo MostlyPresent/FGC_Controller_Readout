@@ -267,23 +267,25 @@ function convertToControllerIcon(controllerType, index){
 // The open list is a separate popup, so it gets its class through MenuProps.
 const DROPDOWN_MENU_PROPS = { PaperProps: { className: "dropdown-menu" } }
 
+// How many game buttons can be assigned to one controller button
+const SLOTS_PER_BUTTON = 3
+
 function ButtonSelector(gameButtons, game, index, number, buttonPairs, setButtonPair){
   const [button, setButton] = useState("-");
 
   const handleButtonChange = (event) => {
     setButton(event.target.value);
 
-    let newPairList = [...buttonPairs];
-    if(event.target.value == "-")
-      newPairList[index][number] = -1;
-    else 
-    newPairList[index][number] = event.target.value;
-    console.log(newPairList);
+    // Copy this button's slots too, rather than changing the old list in place
+    const value = event.target.value == "-" ? -1 : event.target.value;
+    const newPairList = buttonPairs.map((slots, i) =>
+      i === index ? slots.map((slot, n) => n === number ? value : slot) : slots
+    );
     setButtonPair(newPairList);
   };
 
   return (
-    <FormControl style={{margin: "auto", padding: "5px"}}>
+    <FormControl key={number} style={{margin: "auto", padding: "5px"}}>
       <Select
         variant='standard'
         disableUnderline
@@ -339,7 +341,8 @@ function Conf() {
   ]);
 
   const [buttonPairs, setButtonPairs] = useState([
-    [-1, -1],[-1, -1],[-1, -1],[-1, -1],[-1, -1],[-1, -1],[-1, -1],[-1, -1],[-1, -1],[-1, -1]
+    // One entry per controller button (16), each with SLOTS_PER_BUTTON game-button slots; -1 = none
+    ...Array.from({length: 16}, () => new Array(SLOTS_PER_BUTTON).fill(-1))
   ]);
   //in pressedButtons [i] pairs to the game buttons based on the buttonPairs list
   //i.e buttonPairs[0] = pressedButtons[0]
@@ -499,8 +502,9 @@ function Conf() {
             {pressedButtons.map((pressed, index) => (
               <div key={index} className={pressed ? "button-card pressed" : "button-card"}>
                 {convertToControllerIcon(controllerType, index)}
-                {ButtonSelector(gameButtons, game, index, 0, buttonPairs, setButtonPairs)}
-                {ButtonSelector(gameButtons, game, index, 1, buttonPairs, setButtonPairs)}
+                {Array.from({length: SLOTS_PER_BUTTON}, (_, slot) =>
+                  ButtonSelector(gameButtons, game, index, slot, buttonPairs, setButtonPairs)
+                )}
               </div>
             ))}
           </div>
