@@ -6,11 +6,6 @@ import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogActions from '@mui/material/DialogActions';
 
 import SouthIcon from '@mui/icons-material/South';
 import NorthIcon from '@mui/icons-material/North';
@@ -315,9 +310,8 @@ function Conf() {
   // This page's own address (e.g. file:///.../dist/index.html) without any ?query or #hash,
   // plus the display-page flag. Works for the built file and the dev server alike.
   const displayUrl = window.location.href.split(/[?#]/)[0] + "?page=display"
-  // The display URL contains this app's file path, so it stays hidden until the user confirms the warning
-  const [showUrl, setShowUrl] = useState(false);
-  const [urlWarningOpen, setUrlWarningOpen] = useState(false);
+  // Whether the OBS setup steps are shown
+  const [showObsHelp, setShowObsHelp] = useState(false);
 
   let controllerConnectedIcon = url + "/ControllerPropts/Others/Ouya/Ouya_O.png"
   let controllerDisconnectedIcon = url + "/ControllerPropts/Others/Controller_Disconnected.png"
@@ -421,19 +415,18 @@ function Conf() {
         <Button variant="contained" onClick={copyUrl}>{copyStatus ?? "Copy Url"}</Button>
         <Button
           variant="outlined"
-          onClick={() => showUrl ? setShowUrl(false) : setUrlWarningOpen(true)}
+          onClick={() => setShowObsHelp(!showObsHelp)}
         >
-          {showUrl ? "Hide Url" : "Show Url"}
+          {showObsHelp ? "Hide OBS Instructions" : "Show OBS Instructions"}
         </Button>
       </div>
       <br/>
-      {showUrl && (
+      {showObsHelp && (
         <>
-          <p>{fullDisplayUrl}</p>
           <div className="obs-help">
             <h3>Adding it to OBS</h3>
             <ol>
-              <li>Copy the URL above.</li>
+              <li>Click <b>Copy Url</b> above.</li>
               <li>In OBS, click <b>+</b> under <b>Sources</b>, choose <b>Browser</b>, name it and click <b>OK</b>.</li>
               <li>Leave <b>Local file</b> unticked and paste the URL into the <b>URL</b> box.</li>
               <li>Set <b>Width</b> and <b>Height</b> to fit your layout, e.g. <b>400</b> × <b>1080</b> for a tall strip down the side.</li>
@@ -445,28 +438,6 @@ function Conf() {
           </div>
         </>
       )}
-      <Dialog
-        open={urlWarningOpen}
-        onClose={() => setUrlWarningOpen(false)}
-        PaperProps={{ sx: { backgroundColor: "#2b3040", color: "white", border: "2px solid #5c6478", borderRadius: "12px" } }}
-      >
-        <DialogTitle>Show the display URL?</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ color: "#d0d4de" }}>
-            Warning: This URL includes the file path of this application on your computer
-            (for example, folder names and your user name). Avoid showing it on stream.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setUrlWarningOpen(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            onClick={() => { setShowUrl(true); setUrlWarningOpen(false); }}
-          >
-            Show Url
-          </Button>
-        </DialogActions>
-      </Dialog>
       <br/>
       <div className="config-layout">
         {/* Left-hand side: game / controller choice above the button assignments */}
