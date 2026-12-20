@@ -21,6 +21,8 @@ import StarIcon from '@mui/icons-material/Star';
 import saveAs from 'file-saver';
 import configData from './config.json';
 import ButtonIcon from './ButtonIcon';
+import App from './App';
+import { BACKGROUNDS, DEFAULT_BACKGROUND } from './backgrounds';
 import TekkenButtons, { TEKKEN_GRID_BUTTONS } from './TekkenButtons';
 import { Link } from '@mui/material';
 
@@ -322,6 +324,8 @@ function Conf() {
   const [game, setGame] = useState(configData.Game);
   const [controllerType, setControllerType] = useState(configData["Controller"]);
   const [controller, setController] = useState(false);
+  // Display page background (see backgrounds.js); defaults to transparent
+  const [background, setBackground] = useState(configData.Background ?? DEFAULT_BACKGROUND);
   // id of the controller we last auto-detected; only re-detect when a different one connects,
   // so a manual choice in the dropdown isn't overwritten
   const lastDetectedId = useRef(null);
@@ -356,7 +360,7 @@ function Conf() {
 
   const saveConfig = (event) => {
     // Keep every game's button list from the current config, so none get dropped
-    let json = JSON.stringify({...configData, "Controller": controllerType, "Game": game, "buttonsBindings": buttonPairs});
+    let json = JSON.stringify({...configData, "Controller": controllerType, "Game": game, "Background": background, "buttonsBindings": buttonPairs});
     var blob = new Blob([json], {type: "application/json;charset=utf-8"});
     saveAs(blob, "config.json");
   }
@@ -409,7 +413,7 @@ function Conf() {
       {showUrl && (
         <>
           <p style={{fontSize: "26px"}}>Use the url below as a browser source in OBS</p>
-          <p>{displayUrl + "&game=" + game + "&buttons=" + JSON.stringify(buttonPairs)}</p>
+          <p>{displayUrl + "&game=" + game + "&buttons=" + JSON.stringify(buttonPairs) + "&bg=" + background}</p>
         </>
       )}
       <Dialog
@@ -435,54 +439,94 @@ function Conf() {
         </DialogActions>
       </Dialog>
       <br/>
-      <FormControl style={{width: "25%", margin: "auto", padding: "5px"}}>
-        <label id="game-select-label" className="dropdown-label">Game</label>
-        <Select
-          labelId="game-select-label"
-          id="game-select"
-          value={game}
-          onChange={handleGameChange}
-          variant="standard"
-          disableUnderline
-          className="dropdown dropdown-wide"
-          MenuProps={DROPDOWN_MENU_PROPS}
-        >
-          <MenuItem value={"SF6"}>SF6</MenuItem>
-          <MenuItem value={"2XKO"}>2XKO</MenuItem>
-          <MenuItem value={"COTW"}>COTW</MenuItem>
-          <MenuItem value={"Tekken"}>Tekken 8</MenuItem>
-          <MenuItem value={"Strive"}>Strive</MenuItem>
-
-        </Select>
-      </FormControl>
-      <FormControl style={{width: "25%", margin: "auto", padding: "5px"}}>
-        <label id="controller-select-label" className="dropdown-label">Controller</label>
-        <Select
-          labelId="controller-select-label"
-          id="controller-select"
-          value={controllerType}
-          onChange={handleControllerChange}
-          variant="standard"
-          disableUnderline
-          className="dropdown dropdown-wide"
-          MenuProps={DROPDOWN_MENU_PROPS}
-        >
-          <MenuItem value={"PS5"}>PS5</MenuItem>
-          <MenuItem value={"PS4"}>PS4</MenuItem>
-          <MenuItem value={"Xbox Series"}>Xbox Series X|S</MenuItem>
-          <MenuItem value={"Xbox One"}>Xbox One</MenuItem>
-          <MenuItem value={"Xbox 360"}>Xbox 360</MenuItem>
-        </Select>
-      </FormControl>
-      {/* Two columns of button cards: buttons 0-7 down the left, 8-15 down the right */}
-      <div className="button-grid">
-        {pressedButtons.map((pressed, index) => (
-          <div key={index} className={pressed ? "button-card pressed" : "button-card"}>
-            {convertToControllerIcon(controllerType, index)}
-            {ButtonSelector(gameButtons, game, index, 0, buttonPairs, setButtonPairs)}
-            {ButtonSelector(gameButtons, game, index, 1, buttonPairs, setButtonPairs)}
+      <div className="config-layout">
+        {/* Left-hand side: game / controller choice above the button assignments */}
+        <div className="config-main">
+          <div className="config-dropdowns">
+            <FormControl className="config-dropdown-field">
+              <label id="game-select-label" className="dropdown-label">Game</label>
+              <Select
+                labelId="game-select-label"
+                id="game-select"
+                value={game}
+                onChange={handleGameChange}
+                variant="standard"
+                disableUnderline
+                className="dropdown dropdown-wide"
+                MenuProps={DROPDOWN_MENU_PROPS}
+              >
+                <MenuItem value={"SF6"}>SF6</MenuItem>
+                <MenuItem value={"2XKO"}>2XKO</MenuItem>
+                <MenuItem value={"COTW"}>COTW</MenuItem>
+                <MenuItem value={"Tekken"}>Tekken 8</MenuItem>
+                <MenuItem value={"Strive"}>Strive</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControl className="config-dropdown-field">
+              <label id="controller-select-label" className="dropdown-label">Controller</label>
+              <Select
+                labelId="controller-select-label"
+                id="controller-select"
+                value={controllerType}
+                onChange={handleControllerChange}
+                variant="standard"
+                disableUnderline
+                className="dropdown dropdown-wide"
+                MenuProps={DROPDOWN_MENU_PROPS}
+              >
+                <MenuItem value={"PS5"}>PS5</MenuItem>
+                <MenuItem value={"PS4"}>PS4</MenuItem>
+                <MenuItem value={"Xbox Series"}>Xbox Series X|S</MenuItem>
+                <MenuItem value={"Xbox One"}>Xbox One</MenuItem>
+                <MenuItem value={"Xbox 360"}>Xbox 360</MenuItem>
+              </Select>
+            </FormControl>
           </div>
-        ))}
+          {/* Two columns of button cards: buttons 0-7 down the left, 8-15 down the right */}
+          <div className="button-grid">
+            {pressedButtons.map((pressed, index) => (
+              <div key={index} className={pressed ? "button-card pressed" : "button-card"}>
+                {convertToControllerIcon(controllerType, index)}
+                {ButtonSelector(gameButtons, game, index, 0, buttonPairs, setButtonPairs)}
+                {ButtonSelector(gameButtons, game, index, 1, buttonPairs, setButtonPairs)}
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* Right-hand side: display background choice, with a live preview of the display below */}
+        <div className="config-side">
+          <div className="config-dropdowns">
+            <FormControl className="config-dropdown-field">
+              <label id="background-select-label" className="dropdown-label">Background</label>
+              <Select
+                labelId="background-select-label"
+                id="background-select"
+                value={background}
+                onChange={(event) => setBackground(event.target.value)}
+                variant="standard"
+                disableUnderline
+                className="dropdown dropdown-wide"
+                MenuProps={DROPDOWN_MENU_PROPS}
+              >
+                {BACKGROUNDS.map((bg) => (
+                  <MenuItem key={bg.key} value={bg.key}>
+                    <span
+                      className={bg.color === "transparent" ? "color-swatch transparent" : "color-swatch"}
+                      style={{backgroundColor: bg.color}}
+                    />
+                    {bg.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </div>
+          <div className="demo-panel">
+            <div className="demo-title">Preview</div>
+            <div className="demo-view">
+              <App game={game} buttonsLayout={buttonPairs} background={background} preview />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

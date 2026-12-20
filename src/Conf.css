@@ -37,7 +37,95 @@ table td:last-child {
   gap: 10px 12px;
   width: fit-content;
   max-width: 100%;
+  margin: 0;
+}
+
+/* Config page body: button grid on the left, dropdowns + preview on the right.
+   Wraps the right side underneath on narrow windows. */
+.config-layout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 24px;
   margin: 16px auto;
+  padding: 0 16px;
+}
+
+/* Left column: Game / Controller dropdowns above the button grid, same width as the grid */
+.config-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.config-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 380px;
+  max-width: 100%;
+}
+
+/* Game and Controller dropdowns side by side, sharing the width */
+.config-dropdowns {
+  display: flex;
+  gap: 12px;
+}
+
+.config-dropdown-field.MuiFormControl-root {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Live preview of the display page */
+.demo-panel {
+  border: 2px solid #5c6478;
+  border-radius: 12px;
+  background-color: #232734;
+  overflow: hidden;
+}
+
+.demo-title {
+  text-align: left;
+  font-size: 14px;
+  color: #c5cad6;
+  padding: 6px 12px;
+  border-bottom: 2px solid #5c6478;
+}
+
+/* Fixed height so a long input history doesn't stretch the page.
+   The checkerboard behind it shows through when the background is Transparent. */
+.demo-view {
+  height: 480px;
+  overflow: hidden;
+  background-color: #2a2e3a;
+  background-image:
+    linear-gradient(45deg, #353a48 25%, transparent 25%, transparent 75%, #353a48 75%),
+    linear-gradient(45deg, #353a48 25%, transparent 25%, transparent 75%, #353a48 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+}
+
+/* Small colour square before each Background option (checkerboard = transparent) */
+.color-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  border: 1px solid #c5cad6;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.color-swatch.transparent {
+  background-image:
+    linear-gradient(45deg, #888 25%, transparent 25%, transparent 75%, #888 75%),
+    linear-gradient(45deg, #888 25%, transparent 25%, transparent 75%, #888 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
 }
 
 /* One controller button's card (its icon + both selectors) */

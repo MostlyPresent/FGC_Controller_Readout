@@ -22,11 +22,14 @@ import StarIcon from '@mui/icons-material/Star';
 import configData from './config.json';
 import ButtonIcon from './ButtonIcon';
 import TekkenButtons, { TEKKEN_GRID_BUTTONS } from './TekkenButtons';
+import { backgroundColor, DEFAULT_BACKGROUND } from './backgrounds';
 
+// On the display page (?page=display) the game and button layout come from the URL.
+// The config page's live preview passes them in as props instead.
 const queryParameters = new URLSearchParams(window.location.search)
-const buttonsLayoutString = queryParameters.get("buttons")
-const buttonsLayout = JSON.parse(buttonsLayoutString)
-const game = queryParameters.get("game")
+const urlButtonsLayout = JSON.parse(queryParameters.get("buttons"))
+const urlGame = queryParameters.get("game")
+const urlBackground = queryParameters.get("bg") ?? DEFAULT_BACKGROUND
 
 // How far the analog stick must be pushed (0-1) before it counts as a direction
 const STICK_DEADZONE = 0.5
@@ -105,7 +108,7 @@ function convertToIcon(direction)
   }
 }
 
-function buttonMapping(button){
+function buttonMapping(button, game, buttonsLayout){
   let buttons = ""
 
   if (button < 12){
@@ -133,7 +136,7 @@ function buttonMapping(button){
   return buttons
 }
 
-function convertToButtonIcon(buttonString){
+function convertToButtonIcon(buttonString, game){
   let url = window.location.pathname.slice(0, -11)
   if (process.env.NODE_ENV == 'development'){
     url = ""
@@ -196,7 +199,7 @@ function readButtons() {
 }
 
 // True if controller button i has at least one game button assigned to it on the config page
-function isAssigned(i) {
+function isAssigned(i, buttonsLayout) {
   const pair = buttonsLayout?.[i]
   return pair != null && (pair[0] !== -1 || pair[1] !== -1)
 }
@@ -204,12 +207,30 @@ function isAssigned(i) {
 // Which buttons count for the readout: the D-pad / stick (12-15) always, and face
 // buttons / bumpers / triggers (0-7) only when they're assigned a game button.
 // Buttons 8-11 (select/start/L3/R3) are always ignored.
-function isTracked(i) {
+function isTracked(i, buttonsLayout) {
   if (i > 11) return true
-  return i < 8 && isAssigned(i)
+  return i < 8 && isAssigned(i, buttonsLayout)
 }
 
-function App() {
+// `preview` is set when shown inside the config page, so the display only
+// colours its own box there instead of the whole browser window
+function App({ game = urlGame, buttonsLayout = urlButtonsLayout, background = urlBackground, preview = false }) {
+  const bgColor = backgroundColor(background)
+
+  // On the display page, colour the whole window. Transparent leaves the page as it
+  // was, so OBS's own transparent browser-source background still applies.
+  useEffect(() => {
+    if (preview || bgColor === "transparent") return
+    const previous = document.body.style.backgroundColor
+    document.body.style.backgroundColor = bgColor
+    return () => { document.body.style.backgroundColor = previous }
+  }, [bgColor, preview])
+
+  // The polling loop below starts once and keeps running, so it reads game / layout
+  // through this ref to always see the latest values (they change live on the config page)
+  const settings = useRef({ game, buttonsLayout })
+  settings.current = { game, buttonsLayout }
+
   const [firstRow, setFirstRow] = useState(createData(0, "N", "-"))
   const [rows, setRows] = useState([])
 
@@ -228,19 +249,20 @@ function App() {
       const s = loop.current
       const now = performance.now()
       const pressed = readButtons()
+      const { game, buttonsLayout } = settings.current
 
       let buttonsString = ""
       let directionString = ""
       let changed = false
 
       for (let i = 0; i < NUM_BUTTONS; i++) {
-        if (pressed[i] && i < 8 && isAssigned(i)) {
-          buttonsString += " " + buttonMapping(i)
+        if (pressed[i] && i < 8 && isAssigned(i, buttonsLayout)) {
+          buttonsString += " " + buttonMapping(i, game, buttonsLayout)
         } else if (pressed[i] && i > 11) {
-          directionString += buttonMapping(i)
+          directionString += buttonMapping(i, game, buttonsLayout)
         }
 
-        if (isTracked(i) && pressed[i] !== s.wasPressed[i]) {
+        if (isTracked(i, buttonsLayout) && pressed[i] !== s.wasPressed[i]) {
           changed = true
           s.wasPressed[i] = pressed[i]
         }
@@ -275,20 +297,20 @@ function App() {
   }, [])
 
   return (
-    <div>
+    <div style={{backgroundColor: bgColor, minHeight: "100%"}}>
       <TableContainer component={Paper} sx={{backgroundColor: "transparent"}}>
         <Table size="small" aria-label="a dense table" sx={{backgroundColor: "transparent"}} >
           <TableBody>
             <TableRow >
               <TableCell align="right"  sx={{fontSize: 20, fontWeight: "bold", minWidth: "25px", paddingRight: "0px"}}><Paper sx={{background: "#000000", padding: "5px 6px 0px 6px", color: "#ffffff"}}>{firstRow.frames}</Paper></TableCell>
               <TableCell align="center" >{convertToIcon(firstRow.direction)}</TableCell>
-              <TableCell align="center" sx={{fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(firstRow.buttons)}</TableCell>
+              <TableCell align="center" sx={{fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(firstRow.buttons, game)}</TableCell>
             </TableRow>
-            {rows.map((row) => (
-              <TableRow>
+            {rows.map((row, i) => (
+              <TableRow key={i}>
                 <TableCell align="right" sx={{fontSize: 20, fontWeight: "bold",  paddingRight: "0px"}}><Paper sx={{background: "#000000", padding: "5px 6px 0px 6px", color: "#ffffff", width: "25px"}}>{row.frames}</Paper></TableCell>
                 <TableCell align="center">{convertToIcon(row.direction)}</TableCell>
-                <TableCell align="center" sx={{fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(row.buttons)}</TableCell>
+                <TableCell align="center" sx={{fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(row.buttons, game)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
