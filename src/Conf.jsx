@@ -18,7 +18,6 @@ import EastIcon from '@mui/icons-material/East';
 import WestIcon from '@mui/icons-material/West';
 import StarIcon from '@mui/icons-material/Star';
 
-import saveAs from 'file-saver';
 import configData from './config.json';
 import ButtonIcon from './ButtonIcon';
 import App from './App';
@@ -361,11 +360,26 @@ function Conf() {
     setControllerType(event.target.value);
   };
 
-  const saveConfig = (event) => {
-    // Keep every game's button list from the current config, so none get dropped
-    let json = JSON.stringify({...configData, "Controller": controllerType, "Game": game, "Background": background, "buttonsBindings": buttonPairs});
-    var blob = new Blob([json], {type: "application/json;charset=utf-8"});
-    saveAs(blob, "config.json");
+  // The full display-page URL for the current settings (what OBS needs)
+  const fullDisplayUrl = displayUrl + "&game=" + game + "&buttons=" + JSON.stringify(buttonPairs) + "&bg=" + background
+  // Brief "Copied!" / "Copy failed" feedback on the button
+  const [copyStatus, setCopyStatus] = useState(null);
+
+  const copyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(fullDisplayUrl);
+      setCopyStatus("Copied!");
+    } catch {
+      // Fallback for browsers that block the Clipboard API (e.g. on some file:// pages)
+      const textArea = document.createElement("textarea");
+      textArea.value = fullDisplayUrl;
+      document.body.appendChild(textArea);
+      textArea.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(textArea);
+      setCopyStatus(ok ? "Copied!" : "Copy failed");
+    }
+    setTimeout(() => setCopyStatus(null), 2000);
   }
 
   useEffect(()=> {
@@ -404,7 +418,7 @@ function Conf() {
       <p style={{fontSize: "50px", margin: 0}} >Config Page {controller ? <img src={controllerConnectedIcon} width="50" style={{verticalAlign: "middle"}}/> : <img src={controllerDisconnectedIcon} width="50" style={{verticalAlign: "middle"}}/>}</p>
       <br/>
       <div style={{display: "flex", gap: "12px", justifyContent: "center"}}>
-        <Button variant="contained" onClick={saveConfig}>Save Url</Button>
+        <Button variant="contained" onClick={copyUrl}>{copyStatus ?? "Copy Url"}</Button>
         <Button
           variant="outlined"
           onClick={() => showUrl ? setShowUrl(false) : setUrlWarningOpen(true)}
@@ -415,7 +429,7 @@ function Conf() {
       <br/>
       {showUrl && (
         <>
-          <p>{displayUrl + "&game=" + game + "&buttons=" + JSON.stringify(buttonPairs) + "&bg=" + background}</p>
+          <p>{fullDisplayUrl}</p>
           <div className="obs-help">
             <h3>Adding it to OBS</h3>
             <ol>
