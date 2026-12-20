@@ -27,3 +27,53 @@ tr {
 table td:last-child {
   width: 100%;
 }
+
+/* Config page: 8 rows x 2 columns, filled top-to-bottom so the
+   left column is buttons 0-7 and the right column is buttons 8-15 */
+.button-grid {
+  display: grid;
+  grid-template-rows: repeat(8, auto);
+  grid-auto-flow: column;
+  gap: 10px 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px auto;
+}
+
+/* One controller button's card (its icon + both selectors) */
+.button-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 2px solid #5c6478;
+  border-radius: 12px;
+  background-color: #232734;
+  transition: background-color 0.05s;
+}
+
+/* Card turns green while that button is held */
+.button-card.pressed {
+  background-color: green;
+}
+
+/* Every dropdown option ("-", pictures, arrows, Tekken grid) sits in the same 30x30 box,
+   so the selector is the same size whichever one is chosen */
+.icon-slot {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* Shrinks any picture that isn't square to fit inside the slot */
+.icon-slot img,
+.icon-slot svg {
+  display: block;
+  max-width: 30px;
+  max-height: 30px;
+  object-fit: contain;
+}

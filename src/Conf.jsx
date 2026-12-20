@@ -1,11 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import './Conf.css'
 
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
@@ -139,7 +134,7 @@ const DIRECTION_ICONS = { North: NorthIcon, South: SouthIcon, East: EastIcon, We
 function buttonMappingImage(button, game){
   const DirectionIcon = DIRECTION_ICONS[button]
   if (DirectionIcon) {
-    return <DirectionIcon sx={{color: "black",}}/>
+    return <DirectionIcon sx={{color: "white",}}/>
   }
 
   // Tekken 1-4: show the four-dot grid with just this button lit
@@ -281,12 +276,27 @@ function ButtonSelector(gameButtons, game, index, number, buttonPairs, setButton
     <FormControl style={{margin: "auto", padding: "5px"}}>
       <Select
         variant='standard'
+        disableUnderline
         value={button}
         onChange={handleButtonChange}
         sx={{
           color: "white",
+          // Boxed look: border + background slightly lighter than the page (#1c1f29)
+          backgroundColor: "#2b3040",
+          border: "2px solid #5c6478",
+          borderRadius: "8px",
+          padding: "4px 0 4px 8px",
+          boxSizing: "border-box",
+          transition: "border-color 0.15s, background-color 0.15s",
+          "&:hover": {
+            backgroundColor: "#353b4e",
+            borderColor: "white",
+          },
+          "&.Mui-focused": {
+            borderColor: "#90caf9",
+          },
           // Fixed size fitting a 30px icon, so the row doesn't resize when "-" becomes an icon
-          width: "60px",
+          width: "72px",
           "& .MuiSelect-select": {
             height: "30px",
             minHeight: "30px",
@@ -295,23 +305,40 @@ function ButtonSelector(gameButtons, game, index, number, buttonPairs, setButton
             justifyContent: "center",
             padding: "0 24px 0 0",
           },
-          "& .MuiSelect-select img, & .MuiSelect-select svg": {
-            display: "block",
+          "& .MuiSelect-select:focus": {
+            backgroundColor: "transparent",
           },
-          "& .MuiOutlinedInput-notchedOutline": {
-            borderColor: "white",
+          "& .MuiSelect-icon": {
+            color: "white",
+            right: "2px",
           },
-          "& .MuiOutlinedInput-notchedOutline:hover": { //not working
-            borderColor: "white",
-          },
-          "& .MuiOutlinedInput-notchedOutline:focus": { //not working
-            borderColor: "white",
+        }}
+        MenuProps={{
+          // Open list uses the same colours as the selector box
+          PaperProps: {
+            sx: {
+              backgroundColor: "#2b3040",
+              color: "white",
+              border: "2px solid #5c6478",
+              borderRadius: "8px",
+              "& .MuiMenuItem-root": {
+                justifyContent: "center",
+              },
+              "& .MuiMenuItem-root:hover": {
+                backgroundColor: "#353b4e",
+              },
+              "& .MuiMenuItem-root.Mui-selected, & .MuiMenuItem-root.Mui-selected:hover": {
+                backgroundColor: "#3f4760",
+              },
+            },
           },
         }}
       >
-        <MenuItem value={"-"}>-</MenuItem>
+        <MenuItem value={"-"}><span className="icon-slot">-</span></MenuItem>
         {gameButtons.map((button, index) => (
-          <MenuItem value={index}>{buttonMappingImage(button, game)}</MenuItem>
+          <MenuItem key={button} value={index}>
+            <span className="icon-slot">{buttonMappingImage(button, game)}</span>
+          </MenuItem>
         ))}
       </Select>
     </FormControl>
@@ -469,33 +496,16 @@ function Conf() {
           <MenuItem value={"Xbox 360"}>Xbox 360</MenuItem>
         </Select>
       </FormControl>
-      <TableContainer component={Paper} sx={{backgroundColor: "#1c1f29", width: "fit-content", maxWidth: "100%", margin: "auto"} }>
-          <Table sx={{backgroundColor: "#1c1f29", margin: "auto", width: "auto", "& td:last-child": { width: "auto" }}} >
-            <TableBody >
-              {pressedButtons.filter((button, index) => {return index < 8}).map((button, index) => (
-              <TableRow>
-                <TableCell >{convertToControllerIcon(controllerType, index)}</TableCell>
-                <TableCell >{button ? (<Paper sx={{background: "green", padding: "15px 4px", width: "25px"}}/>) : (<Paper sx={{background: "white", padding: "15px 4px", width: "25px"}}/>) }</TableCell>
-                <TableCell >
-                  {ButtonSelector(gameButtons, game, index, 0, buttonPairs, setButtonPairs)}
-                </TableCell>
-                <TableCell sx={{borderRight: "3px solid", borderColor: "#ffffff" }}>
-                  {ButtonSelector(gameButtons, game, index, 1, buttonPairs, setButtonPairs)}
-                </TableCell>
-
-                <TableCell >{convertToControllerIcon(controllerType, index+8)}</TableCell>
-                <TableCell >{pressedButtons[index+8] ? (<Paper sx={{background: "green", padding: "15px 4px", width: "25px"}}/>) : (<Paper sx={{background: "white", padding: "15px 4px", width: "25px"}}/>) }</TableCell>
-                <TableCell >
-                  {ButtonSelector(gameButtons, game, index+8, 0, buttonPairs, setButtonPairs)}
-                </TableCell>
-                <TableCell >
-                  {ButtonSelector(gameButtons, game, index+8, 1, buttonPairs, setButtonPairs)}
-                </TableCell>
-              </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-      </TableContainer>
+      {/* Two columns of button cards: buttons 0-7 down the left, 8-15 down the right */}
+      <div className="button-grid">
+        {pressedButtons.map((pressed, index) => (
+          <div key={index} className={pressed ? "button-card pressed" : "button-card"}>
+            {convertToControllerIcon(controllerType, index)}
+            {ButtonSelector(gameButtons, game, index, 0, buttonPairs, setButtonPairs)}
+            {ButtonSelector(gameButtons, game, index, 1, buttonPairs, setButtonPairs)}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
