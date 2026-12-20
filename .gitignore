@@ -28,5 +28,6 @@ desktop.ini
 *.sw?
 
 # Large source assets (not needed by the app)
-public/ControllerPropts/Xelu_Free_Controller&Key_Prompts.zip
 public/ControllerPropts/Vector Source.fla
+source-assets
+*.zip
