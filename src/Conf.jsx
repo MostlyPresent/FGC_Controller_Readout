@@ -412,8 +412,20 @@ function Conf() {
       <br/>
       {showUrl && (
         <>
-          <p style={{fontSize: "26px"}}>Use the url below as a browser source in OBS</p>
           <p>{displayUrl + "&game=" + game + "&buttons=" + JSON.stringify(buttonPairs) + "&bg=" + background}</p>
+          <div className="obs-help">
+            <h3>Adding it to OBS</h3>
+            <ol>
+              <li>Copy the URL above.</li>
+              <li>In OBS, click <b>+</b> under <b>Sources</b>, choose <b>Browser</b>, name it and click <b>OK</b>.</li>
+              <li>Leave <b>Local file</b> unticked and paste the URL into the <b>URL</b> box.</li>
+              <li>Set <b>Width</b> and <b>Height</b> to fit your layout, e.g. <b>400</b> × <b>1080</b> for a tall strip down the side.</li>
+              <li>Tick <b>Use custom frame rate</b> and set it to <b>60</b>.</li>
+              <li>Keep the default <b>Custom CSS</b> (<code>background-color: rgba(0, 0, 0, 0)</code>) if the background is <b>Transparent</b>, so your scene shows through.</li>
+              <li>Untick <b>Shutdown source when not visible</b>, so it keeps reading your controller when you switch scenes.</li>
+              <li>Click <b>OK</b>. If you change settings here later, copy the new URL and paste it into the source's properties again.</li>
+            </ol>
+          </div>
         </>
       )}
       <Dialog

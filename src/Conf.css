@@ -232,6 +232,32 @@ label + .dropdown-wide.MuiInputBase-root {
   background-color: #3f4760;
 }
 
+/* "Adding it to OBS" steps shown with the display URL */
+.obs-help {
+  max-width: 720px;
+  margin: 8px auto 0;
+  padding: 12px 20px;
+  text-align: left;
+  border: 2px solid #5c6478;
+  border-radius: 12px;
+  background-color: #232734;
+}
+
+.obs-help h3 {
+  margin: 0 0 8px;
+}
+
+.obs-help li {
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.obs-help code {
+  background-color: #2b3040;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
 /* Small caption above the Game / Controller dropdowns */
 .dropdown-label {
   display: block;
