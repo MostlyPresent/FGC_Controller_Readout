@@ -9,26 +9,19 @@ const queryParameters = new URLSearchParams(window.location.search)
   const buttonsLayout = queryParameters.get("buttons")
   const game = queryParameters.get("game")
 
-  if(type === "display" && buttonsLayout != null && game != null){
+  if(type === "display" && buttonsLayout != null && game != null)
+  {
     ReactDOM.createRoot(document.getElementById('root')).render(
       <React.StrictMode>
         <App />
       </React.StrictMode>,
     )
   }
-  else if(type === "config") {
+  else
+  {
     ReactDOM.createRoot(document.getElementById('root')).render(
       <React.StrictMode>
         <Conf />
-      </React.StrictMode>,
-    )
-  }
-  else{
-    ReactDOM.createRoot(document.getElementById('root')).render(
-      <React.StrictMode>
-        <p>Must Put '?page=' 'config' or 'display' at the end of url</p>
-        <br/>
-        <p>Ie: http://127.0.0.1:5173/?page=display</p>
       </React.StrictMode>,
     )
   }
