@@ -537,7 +537,7 @@ function Conf() {
             </FormControl>
           </div>
           <div className="demo-panel">
-            <div className="demo-title">Preview</div>
+            <div className="demo-title">Preview (Slower and more buggy then final output) </div>
             <div className="demo-view">
               <App game={game} buttonsLayout={buttonPairs} background={background} preview />
             </div>
