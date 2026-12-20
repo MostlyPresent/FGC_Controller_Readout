@@ -109,9 +109,11 @@ function buttonMapping(button){
   let buttons = ""
 
   if (button < 12){
-    buttons += configData[game][buttonsLayout[button][0]]
-    if(buttonsLayout[button][1] !== -1)
-      buttons += ":" + configData[game][buttonsLayout[button][1]]
+    // Only include the slots that have a game button picked (-1 means "-" / none)
+    buttons += buttonsLayout[button]
+      .filter((slot) => slot !== -1)
+      .map((slot) => configData[game][slot])
+      .join(":")
   } else {
     switch(button){
       case 12: 
@@ -193,9 +195,18 @@ function readButtons() {
   return pressed
 }
 
-// Buttons 8-11 (select/start/L3/R3) are ignored for the readout
+// True if controller button i has at least one game button assigned to it on the config page
+function isAssigned(i) {
+  const pair = buttonsLayout?.[i]
+  return pair != null && (pair[0] !== -1 || pair[1] !== -1)
+}
+
+// Which buttons count for the readout: the D-pad / stick (12-15) always, and face
+// buttons / bumpers / triggers (0-7) only when they're assigned a game button.
+// Buttons 8-11 (select/start/L3/R3) are always ignored.
 function isTracked(i) {
-  return i < 8 || i > 11
+  if (i > 11) return true
+  return i < 8 && isAssigned(i)
 }
 
 function App() {
@@ -223,7 +234,7 @@ function App() {
       let changed = false
 
       for (let i = 0; i < NUM_BUTTONS; i++) {
-        if (pressed[i] && i < 8) {
+        if (pressed[i] && i < 8 && isAssigned(i)) {
           buttonsString += " " + buttonMapping(i)
         } else if (pressed[i] && i > 11) {
           directionString += buttonMapping(i)
