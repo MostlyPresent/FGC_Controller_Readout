@@ -57,6 +57,102 @@ table td:last-child {
   background-color: green;
 }
 
+/* ---------- Dropdowns ----------
+   MUI adds its own styles after this file loads, so these selectors repeat MUI's
+   class names (e.g. .dropdown.MuiInputBase-root) to be more specific and win. */
+
+/* Shared look for every dropdown on the config page: a boxed button with a border
+   and a background slightly lighter than the page (#1c1f29) */
+.dropdown.MuiInputBase-root {
+  color: white;
+  background-color: #2b3040;
+  border: 2px solid #5c6478;
+  border-radius: 8px;
+  padding: 4px 0 4px 8px;
+  box-sizing: border-box;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.dropdown.MuiInputBase-root:hover {
+  background-color: #353b4e;
+  border-color: white;
+}
+
+.dropdown.MuiInputBase-root.Mui-focused {
+  border-color: #90caf9;
+}
+
+.dropdown.MuiInputBase-root .MuiSelect-select.MuiInputBase-input {
+  height: 30px;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+}
+
+.dropdown.MuiInputBase-root .MuiSelect-select.MuiInputBase-input:focus {
+  background-color: transparent;
+}
+
+.dropdown.MuiInputBase-root .MuiSelect-icon {
+  color: white;
+  right: 2px;
+}
+
+/* Button dropdowns: fixed size fitting a 30px icon, so the card doesn't
+   resize when "-" becomes an icon */
+.dropdown-icon-select.MuiInputBase-root {
+  width: 72px;
+}
+
+.dropdown-icon-select.MuiInputBase-root .MuiSelect-select.MuiInputBase-input {
+  justify-content: center;
+  padding: 0 24px 0 0;
+}
+
+/* Game / Controller dropdowns: same box, but full width with left-aligned text */
+.dropdown-wide.MuiInputBase-root {
+  width: 100%;
+}
+
+/* MUI adds a 16px gap under a <label> for its floating labels; our caption doesn't need it */
+label + .dropdown-wide.MuiInputBase-root {
+  margin-top: 0;
+}
+
+.dropdown-wide.MuiInputBase-root .MuiSelect-select.MuiInputBase-input {
+  padding: 0 28px 0 4px;
+}
+
+/* Open list uses the same colours as the dropdown box */
+.dropdown-menu.MuiPaper-root {
+  background-color: #2b3040;
+  color: white;
+  border: 2px solid #5c6478;
+  border-radius: 8px;
+}
+
+.dropdown-menu.MuiPaper-root .MuiMenuItem-root {
+  justify-content: center;
+}
+
+.dropdown-menu.MuiPaper-root .MuiMenuItem-root:hover {
+  background-color: #353b4e;
+}
+
+.dropdown-menu.MuiPaper-root .MuiMenuItem-root.Mui-selected,
+.dropdown-menu.MuiPaper-root .MuiMenuItem-root.Mui-selected:hover {
+  background-color: #3f4760;
+}
+
+/* Small caption above the Game / Controller dropdowns */
+.dropdown-label {
+  display: block;
+  text-align: left;
+  font-size: 14px;
+  color: #c5cad6;
+  margin: 0 0 4px 2px;
+}
+
 /* Every dropdown option ("-", pictures, arrows, Tekken grid) sits in the same 30x30 box,
    so the selector is the same size whichever one is chosen */
 .icon-slot {

@@ -2,11 +2,15 @@ import { useEffect, useState, useRef } from 'react'
 import './Conf.css'
 
 import Paper from '@mui/material/Paper';
-import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
 import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogActions from '@mui/material/DialogActions';
 
 import SouthIcon from '@mui/icons-material/South';
 import NorthIcon from '@mui/icons-material/North';
@@ -257,6 +261,10 @@ function convertToControllerIcon(controllerType, index){
   )
 }
 
+// Dropdown styles live in Conf.css (.dropdown, .dropdown-icon-select, .dropdown-wide, .dropdown-menu).
+// The open list is a separate popup, so it gets its class through MenuProps.
+const DROPDOWN_MENU_PROPS = { PaperProps: { className: "dropdown-menu" } }
+
 function ButtonSelector(gameButtons, game, index, number, buttonPairs, setButtonPair){
   const [button, setButton] = useState("-");
 
@@ -279,60 +287,8 @@ function ButtonSelector(gameButtons, game, index, number, buttonPairs, setButton
         disableUnderline
         value={button}
         onChange={handleButtonChange}
-        sx={{
-          color: "white",
-          // Boxed look: border + background slightly lighter than the page (#1c1f29)
-          backgroundColor: "#2b3040",
-          border: "2px solid #5c6478",
-          borderRadius: "8px",
-          padding: "4px 0 4px 8px",
-          boxSizing: "border-box",
-          transition: "border-color 0.15s, background-color 0.15s",
-          "&:hover": {
-            backgroundColor: "#353b4e",
-            borderColor: "white",
-          },
-          "&.Mui-focused": {
-            borderColor: "#90caf9",
-          },
-          // Fixed size fitting a 30px icon, so the row doesn't resize when "-" becomes an icon
-          width: "72px",
-          "& .MuiSelect-select": {
-            height: "30px",
-            minHeight: "30px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "0 24px 0 0",
-          },
-          "& .MuiSelect-select:focus": {
-            backgroundColor: "transparent",
-          },
-          "& .MuiSelect-icon": {
-            color: "white",
-            right: "2px",
-          },
-        }}
-        MenuProps={{
-          // Open list uses the same colours as the selector box
-          PaperProps: {
-            sx: {
-              backgroundColor: "#2b3040",
-              color: "white",
-              border: "2px solid #5c6478",
-              borderRadius: "8px",
-              "& .MuiMenuItem-root": {
-                justifyContent: "center",
-              },
-              "& .MuiMenuItem-root:hover": {
-                backgroundColor: "#353b4e",
-              },
-              "& .MuiMenuItem-root.Mui-selected, & .MuiMenuItem-root.Mui-selected:hover": {
-                backgroundColor: "#3f4760",
-              },
-            },
-          },
-        }}
+        className="dropdown dropdown-icon-select"
+        MenuProps={DROPDOWN_MENU_PROPS}
       >
         <MenuItem value={"-"}><span className="icon-slot">-</span></MenuItem>
         {gameButtons.map((button, index) => (
@@ -353,7 +309,12 @@ function Conf() {
     url = ""
   }
 
-  const[displayUrl, setDisplayUrl] = useState(window.location.href.slice(0, -12) + "?page=display")
+  // This page's own address (e.g. file:///.../dist/index.html) without any ?query or #hash,
+  // plus the display-page flag. Works for the built file and the dev server alike.
+  const displayUrl = window.location.href.split(/[?#]/)[0] + "?page=display"
+  // The display URL contains this app's file path, so it stays hidden until the user confirms the warning
+  const [showUrl, setShowUrl] = useState(false);
+  const [urlWarningOpen, setUrlWarningOpen] = useState(false);
 
   let controllerConnectedIcon = url + "/ControllerPropts/Others/Ouya/Ouya_O.png"
   let controllerDisconnectedIcon = url + "/ControllerPropts/Others/Controller_Disconnected.png"
@@ -434,31 +395,56 @@ function Conf() {
     <div style={{width: "100%", height: "100%", margin: 0, padding: 0, color: "white", background:"#1c1f29"}}>
       <p style={{fontSize: "50px", margin: 0}} >Config Page {controller ? <img src={controllerConnectedIcon} width="50" /> : <img src={controllerDisconnectedIcon} width="50" />}</p>
       <br/>
+      <div style={{display: "flex", gap: "12px", justifyContent: "center"}}>
         <Button variant="contained" onClick={saveConfig}>Save Url</Button>
+        <Button
+          variant="outlined"
+          onClick={() => showUrl ? setShowUrl(false) : setUrlWarningOpen(true)}
+        >
+          {showUrl ? "Hide Url" : "Show Url"}
+        </Button>
+      </div>
       <br/>
-        <p>{displayUrl + "&game=" + game + "&buttons=" + JSON.stringify(buttonPairs)}</p>
+      {showUrl && (
+        <>
+          <p style={{fontSize: "26px"}}>Use the url below as a browser source in OBS</p>
+          <p>{displayUrl + "&game=" + game + "&buttons=" + JSON.stringify(buttonPairs)}</p>
+        </>
+      )}
+      <Dialog
+        open={urlWarningOpen}
+        onClose={() => setUrlWarningOpen(false)}
+        PaperProps={{ sx: { backgroundColor: "#2b3040", color: "white", border: "2px solid #5c6478", borderRadius: "12px" } }}
+      >
+        <DialogTitle>Show the display URL?</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ color: "#d0d4de" }}>
+            Warning: This URL includes the file path of this application on your computer
+            (for example, folder names and your user name). Avoid showing it on stream.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setUrlWarningOpen(false)}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={() => { setShowUrl(true); setUrlWarningOpen(false); }}
+          >
+            Show Url
+          </Button>
+        </DialogActions>
+      </Dialog>
       <br/>
       <FormControl style={{width: "25%", margin: "auto", padding: "5px"}}>
-        <InputLabel id="demo-simple-select-label" sx={{ color: "white", margin: "auto", padding: "5px", paddingLeft: "7px"}}>Game</InputLabel>
+        <label id="game-select-label" className="dropdown-label">Game</label>
         <Select
-          labelId="demo-simple-select-label"
-          id="demo-simple-select"
+          labelId="game-select-label"
+          id="game-select"
           value={game}
-          label="Game"
           onChange={handleGameChange}
-          sx={{
-            color: "white",
-            "& .MuiOutlinedInput-notchedOutline": {
-              borderColor: "white",
-            },
-            "& .MuiOutlinedInput-notchedOutline:hover": { //not working
-              borderColor: "white",
-            },
-            "& .MuiOutlinedInput-notchedOutline:focus": { //not working
-              borderColor: "white",
-            },
-          }}
-          variant="outlined"
+          variant="standard"
+          disableUnderline
+          className="dropdown dropdown-wide"
+          MenuProps={DROPDOWN_MENU_PROPS}
         >
           <MenuItem value={"SF6"}>SF6</MenuItem>
           <MenuItem value={"2XKO"}>2XKO</MenuItem>
@@ -469,25 +455,16 @@ function Conf() {
         </Select>
       </FormControl>
       <FormControl style={{width: "25%", margin: "auto", padding: "5px"}}>
-        <InputLabel id="demo-simple-select-label" sx={{ color: "white", margin: "auto", padding: "5px", paddingLeft: "7px"}}>Controller</InputLabel>
+        <label id="controller-select-label" className="dropdown-label">Controller</label>
         <Select
-          labelId="demo-simple-select-label"
-          id="demo-simple-select"
+          labelId="controller-select-label"
+          id="controller-select"
           value={controllerType}
-          label="Controller"
           onChange={handleControllerChange}
-          sx={{
-            color: "white",
-            "& .MuiOutlinedInput-notchedOutline": {
-              borderColor: "white",
-            },
-            "& .MuiOutlinedInput-notchedOutline:hover": { //not working
-              borderColor: "white",
-            },
-            "& .MuiOutlinedInput-notchedOutline:focus": { //not working
-              borderColor: "white",
-            },
-          }}
+          variant="standard"
+          disableUnderline
+          className="dropdown dropdown-wide"
+          MenuProps={DROPDOWN_MENU_PROPS}
         >
           <MenuItem value={"PS5"}>PS5</MenuItem>
           <MenuItem value={"PS4"}>PS4</MenuItem>
