@@ -393,7 +393,8 @@ function Conf() {
 
   return (
     <div style={{width: "100%", height: "100%", margin: 0, padding: 0, color: "white", background:"#1c1f29"}}>
-      <p style={{fontSize: "50px", margin: 0}} >Config Page {controller ? <img src={controllerConnectedIcon} width="50" /> : <img src={controllerDisconnectedIcon} width="50" />}</p>
+      <br/>
+      <p style={{fontSize: "50px", margin: 0}} >Config Page {controller ? <img src={controllerConnectedIcon} width="50" style={{verticalAlign: "middle"}}/> : <img src={controllerDisconnectedIcon} width="50" style={{verticalAlign: "middle"}}/>}</p>
       <br/>
       <div style={{display: "flex", gap: "12px", justifyContent: "center"}}>
         <Button variant="contained" onClick={saveConfig}>Save Url</Button>
