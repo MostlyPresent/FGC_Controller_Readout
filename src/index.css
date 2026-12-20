@@ -1,3 +1,16 @@
+/* One readable sans-serif font everywhere. It uses the computer's own UI font
+   (Segoe UI on Windows), so nothing has to be downloaded: works offline and in OBS. */
+:root {
+  --app-font: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+body {
+  font-family: var(--app-font);
+  -webkit-font-smoothing: antialiased;
+  /* Digits all the same width, so frame counts don't jiggle as they change */
+  font-variant-numeric: tabular-nums;
+}
+
 #root {
   background-color:  #0d3ace00;
   color: #ffffff;
