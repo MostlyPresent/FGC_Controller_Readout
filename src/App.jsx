@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useId } from 'react'
 import './App.css'
 
 import Table from '@mui/material/Table';
@@ -22,6 +22,7 @@ import configData from './config.json';
 import ButtonIcon from './ButtonIcon';
 import TekkenButtons, { TEKKEN_GRID_BUTTONS } from './TekkenButtons';
 import { backgroundColor, DEFAULT_BACKGROUND } from './backgrounds';
+import { STYLE_SETTINGS, styleValue } from './displayStyle';
 
 // On the display page (?page=display) the game and button layout come from the URL.
 // The config page's live preview passes them in as props instead.
@@ -29,6 +30,9 @@ const queryParameters = new URLSearchParams(window.location.search)
 const urlButtonsLayout = JSON.parse(queryParameters.get("buttons"))
 const urlGame = queryParameters.get("game")
 const urlBackground = queryParameters.get("bg") ?? DEFAULT_BACKGROUND
+const urlTextSize = styleValue("textSize", queryParameters.get(STYLE_SETTINGS.textSize.param))
+const urlOutlineSize = styleValue("outlineSize", queryParameters.get(STYLE_SETTINGS.outlineSize.param))
+const urlDividerSize = styleValue("dividerSize", queryParameters.get(STYLE_SETTINGS.dividerSize.param))
 
 // How far the analog stick must be pushed (0-1) before it counts as a direction
 const STICK_DEADZONE = 0.5
@@ -38,20 +42,53 @@ const MAX_FRAMES = 99        // frame counter display cap
 const MAX_ROWS = 20          // history rows kept
 const NUM_BUTTONS = 16
 
-// Frame-count box: fixed size that fits the widest count (99, see MAX_FRAMES),
-// so 1 and 99 get the same box, with the number centred both ways
-const FRAME_BOX_SX = {
-  background: "#000000",
-  color: "#ffffff",
-  boxSizing: "border-box",
-  width: "36px",
-  height: "30px",
-  padding: 0,
-  marginLeft: "auto",   // stay against the right edge of the cell, as before
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  lineHeight: 1,
+// The boxes have no fill; instead the white number / arrow / star inside gets a black
+// outline (see OutlineFilter), so it stays readable over any scene.
+const BOX_OUTLINE_SX = {
+  background: "transparent",
+  boxShadow: "none",
+}
+
+// An SVG filter that draws a solid black outline `size` px thick around whatever it is
+// applied to (text or picture), following its exact shape: it grows the shape's
+// silhouette by `size`, fills that black, and puts the original back on top.
+// The filter area is widened so the outline isn't clipped at the edges.
+function OutlineFilter({ id, size }) {
+  return (
+    <svg width="0" height="0" style={{position: "absolute"}} aria-hidden="true">
+      <filter id={id} x="-50%" y="-50%" width="200%" height="200%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius={size} result="grown" />
+        <feFlood floodColor="#000000" />
+        <feComposite in2="grown" operator="in" />
+        <feMerge>
+          <feMergeNode />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </svg>
+  )
+}
+
+// Frame-count box: fixed size that fits the widest count (99, see MAX_FRAMES) at the
+// chosen text size and outline, so 1 and 99 get the same box, with the number centred.
+// Never smaller than the original 36x30 box.
+function frameBoxSx(textSize, outlineSize, outline) {
+  return {
+    ...BOX_OUTLINE_SX,
+    color: "#ffffff",
+    fontSize: textSize,
+    fontWeight: "bold",
+    filter: outline,
+    boxSizing: "border-box",
+    width: Math.max(36, Math.ceil(textSize * 1.3 + outlineSize * 2 + 4)),
+    height: Math.max(iconSizeFor(textSize), textSize + outlineSize * 2),
+    padding: 0,
+    marginLeft: "auto",   // stay against the right edge of the cell, as before
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    lineHeight: 1,
+  }
 }
 
 function createData(
@@ -62,40 +99,53 @@ function createData(
   return { frames, direction, buttons }
 }
 
+// Icon size (arrows, star, button pictures) at the default text size; icons grow and
+// shrink with the text size from here (30px at text size 20)
+const BASE_ICON_SIZE = 30
+const BASE_TEXT_SIZE = 20
+
 // Every cell's content is exactly this tall, so all rows are the same height
 // whatever they show (arrow, neutral star, buttons or nothing)
-const ROW_CONTENT_HEIGHT = 30
+function iconSizeFor(textSize) {
+  return Math.round(BASE_ICON_SIZE * textSize / BASE_TEXT_SIZE)
+}
 
 const DIRECTIONS = ["North", "South", "East", "West", "NorthEast", "NorthWest", "SouthEast", "SouthWest"]
 
-// Fixed 30x30 black box the direction arrow / neutral star sits in
-const DIRECTION_BOX_SX = {
-  background: "#000000",
-  boxSizing: "border-box",
-  width: ROW_CONTENT_HEIGHT,
-  height: ROW_CONTENT_HEIGHT,
-  padding: 0,
-  margin: "0 auto",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
+// Fixed square box (icon size) the direction arrow / neutral star sits in
+function directionBoxSx(size) {
+  return {
+    ...BOX_OUTLINE_SX,
+    boxSizing: "border-box",
+    width: size,
+    height: size,
+    padding: 0,
+    margin: "0 auto",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  }
 }
 
-function convertToIcon(direction)
+// `outline` is the CSS filter for the black outline ("none" when the outline size is 0)
+function convertToIcon(direction, outline, size)
 {
   let url = window.location.pathname.slice(0, -11)
+  const boxSx = directionBoxSx(size)
 
   if (DIRECTIONS.includes(direction)) {
     return (
-      <Paper sx={DIRECTION_BOX_SX}>
-        <img src={url + "/Directions/" + direction + ".svg"} width={ROW_CONTENT_HEIGHT} height={ROW_CONTENT_HEIGHT} className="direction-icon" style={{display: "block"}} />
+      <Paper sx={boxSx}>
+        {/* brightness turns the grey arrow white, then the outline goes around it */}
+        <img src={url + "/Directions/" + direction + ".svg"} width={size} height={size}
+          style={{display: "block", filter: "brightness(200%) " + (outline === "none" ? "" : outline)}} />
       </Paper>
     )
   }
 
-  // Neutral (no direction held)
+  // Neutral (no direction held): the star is 80% of the box, as before (24 in 30)
   return (
-    <Paper sx={DIRECTION_BOX_SX}><StarIcon sx={{color: "white", fontSize: 24, display: "block"}}/></Paper>
+    <Paper sx={boxSx}><StarIcon sx={{color: "white", fontSize: Math.round(size * 0.8), display: "block", filter: outline}}/></Paper>
   )
 }
 
@@ -135,7 +185,7 @@ function buttonMapping(button, game, buttonsLayout){
   return buttons
 }
 
-function convertToButtonIcon(buttonString, game){
+function convertToButtonIcon(buttonString, game, size){
   let url = window.location.pathname.slice(0, -11)
   if (process.env.NODE_ENV == 'development'){
     url = ""
@@ -150,21 +200,22 @@ function convertToButtonIcon(buttonString, game){
   let tekkenGrid = null
   if (game === "Tekken") {
     if (TEKKEN_GRID_BUTTONS.some((b) => pressed.has(b))) {
-      tekkenGrid = <TekkenButtons key="tekken-grid" pressed={pressed} size={ROW_CONTENT_HEIGHT} />
+      tekkenGrid = <TekkenButtons key="tekken-grid" pressed={pressed} size={size} />
     }
     names = names.filter((name) => !TEKKEN_GRID_BUTTONS.includes(name))
   }
 
   // A fixed-height strip, so a row with buttons is the same height as one without.
-  // Each icon fits inside 30x30 (object-fit keeps non-square pictures in proportion).
+  // Each icon fits inside a size x size square (object-fit keeps non-square pictures in
+  // proportion); the gap between them scales too (5px at the default size).
   return (
-    <div style={{display: "flex", alignItems: "center", gap: "5px", height: ROW_CONTENT_HEIGHT}}>
+    <div style={{display: "flex", alignItems: "center", gap: Math.round(size / 6), height: size}}>
       {tekkenGrid}
       {names.map((name) => {
         const src = url + "/" + game + "/" + name + ".png"
         return (
-          <ButtonIcon key={src} src={src} label={name} size={ROW_CONTENT_HEIGHT}
-            style={{display: "block", height: ROW_CONTENT_HEIGHT, objectFit: "contain"}} />
+          <ButtonIcon key={src} src={src} label={name} size={size}
+            style={{display: "block", height: size, objectFit: "contain"}} />
         )
       })}
     </div>
@@ -217,8 +268,31 @@ function isTracked(i, buttonsLayout) {
 
 // `preview` is set when shown inside the config page, so the display only
 // colours its own box there instead of the whole browser window
-function App({ game = urlGame, buttonsLayout = urlButtonsLayout, background = urlBackground, preview = false }) {
+function App({
+  game = urlGame,
+  buttonsLayout = urlButtonsLayout,
+  background = urlBackground,
+  textSize = urlTextSize,
+  outlineSize = urlOutlineSize,
+  dividerSize = urlDividerSize,
+  preview = false,
+}) {
   const bgColor = backgroundColor(background)
+
+  // Black outline around the numbers, arrows and star (no filter at all when the size is 0).
+  // useId gives this display its own filter id; React's ids contain ":", which aren't safe in url(#...).
+  const outlineId = "outline" + useId().replace(/:/g, "")
+  const outline = outlineSize > 0 ? `url(#${outlineId})` : "none"
+  const frameBox = frameBoxSx(textSize, outlineSize, outline)
+  const iconSize = iconSizeFor(textSize)
+
+  // White line under every row (and so along the bottom of the table)
+  const divider = `${dividerSize}px solid #ffffff`
+  const rowSx = { borderBottom: divider }
+  const cellSx = { borderBottom: divider }
+  // Direction cell: 9px on its right instead of MUI's 16px, so with the buttons
+  // cell's 16px left padding the arrow -> first button gap is 25px (was 32px)
+  const directionCellSx = { ...cellSx, paddingRight: "9px" }
 
   // On the display page, colour the whole window. Transparent leaves the page as it
   // was, so OBS's own transparent browser-source background still applies.
@@ -300,19 +374,22 @@ function App({ game = urlGame, buttonsLayout = urlButtonsLayout, background = ur
 
   return (
     <div style={{backgroundColor: bgColor, minHeight: "100%"}}>
-      <TableContainer component={Paper} sx={{backgroundColor: "transparent"}}>
-        <Table size="small" aria-label="a dense table" sx={{backgroundColor: "transparent"}} >
+      {outlineSize > 0 && <OutlineFilter id={outlineId} size={outlineSize} />}
+      {/* Square, shadowless container: Paper's default rounded corners clip the dividers'
+          ends into curves and its drop shadow draws a faint rounded edge round the table */}
+      <TableContainer component={Paper} sx={{backgroundColor: "transparent", borderRadius: 0, boxShadow: "none"}}>
+        <Table size="small" aria-label="a dense table" sx={{backgroundColor: "transparent", borderBottom: divider}} >
           <TableBody>
-            <TableRow >
-              <TableCell align="right"  sx={{fontSize: 20, fontWeight: "bold", minWidth: "25px", paddingRight: "0px"}}><Paper sx={FRAME_BOX_SX}>{firstRow.frames}</Paper></TableCell>
-              <TableCell align="center" >{convertToIcon(firstRow.direction)}</TableCell>
-              <TableCell align="center" sx={{fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(firstRow.buttons, game)}</TableCell>
+            <TableRow sx={rowSx}>
+              <TableCell align="right"  sx={{...cellSx, minWidth: "25px", paddingRight: "0px"}}><Paper sx={frameBox}>{firstRow.frames}</Paper></TableCell>
+              <TableCell align="center" sx={directionCellSx}>{convertToIcon(firstRow.direction, outline, iconSize)}</TableCell>
+              <TableCell align="center" sx={{...cellSx, fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(firstRow.buttons, game, iconSize)}</TableCell>
             </TableRow>
             {rows.map((row, i) => (
-              <TableRow key={i}>
-                <TableCell align="right" sx={{fontSize: 20, fontWeight: "bold",  paddingRight: "0px"}}><Paper sx={FRAME_BOX_SX}>{row.frames}</Paper></TableCell>
-                <TableCell align="center">{convertToIcon(row.direction)}</TableCell>
-                <TableCell align="center" sx={{fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(row.buttons, game)}</TableCell>
+              <TableRow key={i} sx={rowSx}>
+                <TableCell align="right" sx={{...cellSx, paddingRight: "0px"}}><Paper sx={frameBox}>{row.frames}</Paper></TableCell>
+                <TableCell align="center" sx={directionCellSx}>{convertToIcon(row.direction, outline, iconSize)}</TableCell>
+                <TableCell align="center" sx={{...cellSx, fontSize: 20, fontWeight: "bold"}}>{convertToButtonIcon(row.buttons, game, iconSize)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

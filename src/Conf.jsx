@@ -5,6 +5,7 @@ import Paper from '@mui/material/Paper';
 import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
+import InputBase from '@mui/material/InputBase';
 import Button from '@mui/material/Button';
 
 import SouthIcon from '@mui/icons-material/South';
@@ -17,6 +18,7 @@ import configData from './config.json';
 import ButtonIcon from './ButtonIcon';
 import App from './App';
 import { BACKGROUNDS, DEFAULT_BACKGROUND } from './backgrounds';
+import { STYLE_SETTINGS, styleValue } from './displayStyle';
 import TekkenButtons, { TEKKEN_GRID_BUTTONS } from './TekkenButtons';
 import { Link } from '@mui/material';
 
@@ -321,6 +323,14 @@ function Conf() {
   const [controller, setController] = useState(false);
   // Display page background (see backgrounds.js); defaults to transparent
   const [background, setBackground] = useState(configData.Background ?? DEFAULT_BACKGROUND);
+  // Text / outline / divider sizes for the display, as typed (so a box can be cleared
+  // while typing); styleValue turns them into whole numbers within each setting's limits
+  const [styleInputs, setStyleInputs] = useState(() =>
+    Object.fromEntries(Object.entries(STYLE_SETTINGS).map(([key, s]) => [key, String(s.default)]))
+  );
+  const styleSizes = Object.fromEntries(
+    Object.keys(STYLE_SETTINGS).map((key) => [key, styleValue(key, styleInputs[key])])
+  );
   // id of the controller we last auto-detected; only re-detect when a different one connects,
   // so a manual choice in the dropdown isn't overwritten
   const lastDetectedId = useRef(null);
@@ -356,6 +366,7 @@ function Conf() {
 
   // The full display-page URL for the current settings (what OBS needs)
   const fullDisplayUrl = displayUrl + "&game=" + game + "&buttons=" + JSON.stringify(buttonPairs) + "&bg=" + background
+    + Object.entries(STYLE_SETTINGS).map(([key, s]) => "&" + s.param + "=" + styleSizes[key]).join("")
   // Brief "Copied!" / "Copy failed" feedback on the button
   const [copyStatus, setCopyStatus] = useState(null);
 
@@ -521,10 +532,28 @@ function Conf() {
               </Select>
             </FormControl>
           </div>
+          {/* Size settings for the display, side by side under the background choice */}
+          <div className="config-dropdowns">
+            {Object.entries(STYLE_SETTINGS).map(([key, s]) => (
+              <FormControl key={key} className="config-dropdown-field">
+                <label htmlFor={key + "-input"} className="dropdown-label">{s.label}</label>
+                <InputBase
+                  id={key + "-input"}
+                  type="number"
+                  value={styleInputs[key]}
+                  onChange={(event) => setStyleInputs({...styleInputs, [key]: event.target.value})}
+                  // Leaving the box tidies it up to the value actually used (e.g. empty -> default)
+                  onBlur={() => setStyleInputs({...styleInputs, [key]: String(styleSizes[key])})}
+                  inputProps={{min: s.min, max: s.max, step: 1}}
+                  className="dropdown dropdown-wide number-input"
+                />
+              </FormControl>
+            ))}
+          </div>
           <div className="demo-panel">
             <div className="demo-title">Preview (Slower and more buggy then final output) </div>
             <div className="demo-view">
-              <App game={game} buttonsLayout={buttonPairs} background={background} preview />
+              <App game={game} buttonsLayout={buttonPairs} background={background} {...styleSizes} preview />
             </div>
           </div>
         </div>

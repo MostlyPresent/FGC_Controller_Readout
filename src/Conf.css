@@ -211,6 +211,13 @@ label + .dropdown-wide.MuiInputBase-root {
   padding: 0 28px 0 4px;
 }
 
+/* Number boxes (text / outline / divider size): same box as the dropdowns, same height */
+.number-input.MuiInputBase-root .MuiInputBase-input {
+  height: 30px;
+  padding: 0 4px;
+  box-sizing: border-box;
+}
+
 /* Open list uses the same colours as the dropdown box */
 .dropdown-menu.MuiPaper-root {
   background-color: #2b3040;

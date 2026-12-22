@@ -19,10 +19,6 @@ tr {
   margin: 0%;
 }
 
-.direction-icon {
- filter: invert(0%) sepia(0%) saturate(100%) hue-rotate(0deg) brightness(200%) contrast(100%);
-}
-
 table td:last-child {
   width: 100%;
 }
